@@ -37,6 +37,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;max-width:360px;width:92%}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .msg{font-size:13px;color:var(--muted)} .err{color:var(--red)} .ok{color:var(--green)}
+.banner{background:linear-gradient(90deg,#3a2c10,#1a2233);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+.banner b{color:var(--gold)}
+.ringwrap{display:flex;align-items:center;gap:14px;justify-content:center;margin:10px 0}
+.ring{transform:rotate(-90deg)} .ring .bg{stroke:#2c3a55} .ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .4s}
+.routine{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:14px}
+.routine div:nth-child(odd){color:var(--gold);font-weight:600;white-space:nowrap}
 @media(max-width:560px){.cal div{min-height:44px;font-size:11px}h1{font-size:20px}}
 </style>
 </head>
@@ -53,6 +59,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button id="logoutBtn" class="ghost" style="display:none">Logout</button>
   </div>
 </header>
+
+<div class="banner" id="eventBanner" style="display:none"></div>
 
 <div class="grid">
   <div class="stat"><b id="dayNo">–</b>দিন (৩৭২-এর মধ্যে)</div>
@@ -77,7 +85,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
   <p class="sub" id="dayPlan"></p>
   <p class="msg" id="lockMsg" style="display:none;color:var(--gold);font-weight:700"></p>
-  <div class="row"><span class="score" id="scoreOut">০/১০</span><span class="msg" id="saveMsg"></span></div>
+  <div class="ringwrap">
+    <svg class="ring" width="92" height="92" viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="40" fill="none" stroke-width="9"/><circle class="fg" id="ringFg" cx="46" cy="46" r="40" fill="none" stroke-width="9" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg>
+    <div><div class="score" id="scoreOut">০/১০</div><div class="msg">আজকের mission</div><span class="msg" id="saveMsg"></span></div>
+  </div>
   <div class="checks" id="checks"></div>
   <label>আজকের note</label>
   <textarea id="note" rows="2" placeholder="আজ কেমন গেল?"></textarea>
@@ -86,6 +97,26 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <label>কালকের Top 3</label>
   <textarea id="top3" rows="2" placeholder="১. ... ২. ... ৩. ..."></textarea>
   <div class="row" style="margin-top:10px"><button id="saveBtn" disabled>Save করো</button><span class="msg">Login ছাড়া শুধু দেখা যাবে, edit হবে না।</span></div>
+</section>
+
+<section class="card">
+  <h2>🕐 প্রতিদিনের routine</h2>
+  <div class="routine">
+    <div>ভোর ৫:০০</div><div>ঘুম থেকে ওঠা · ফজর · কুরআন/জিকির</div>
+    <div>৫:৪৫–৬:৪৫</div><div>Deep Work ১ — কঠিন পড়া</div>
+    <div>নাশতার পর</div><div>📰 পত্রিকা ২০ মিনিট · ৩টা খবর note-এ</div>
+    <div>৭:৪৫</div><div>কলেজের উদ্দেশ্যে বের (রবি–বৃহস্পতি)</div>
+    <div>৮:০০–১২:৪০</div><div>কলেজ · যোহর কলেজের পর</div>
+    <div>১:০০</div><div>বাসায় ফেরা · দুপুরের খাবার · ছোট ঘুম</div>
+    <div>২:৩০–৪:০০</div><div>English private (শনি/সোম/বুধ)</div>
+    <div>৪:০০–৫:৩০</div><div>ICT lab (শুধু বুধবার)</div>
+    <div>বিকেল</div><div>আসর · ব্যায়াম/হাঁটা</div>
+    <div>সন্ধ্যা</div><div>মাগরিব · অল্প phone · এশা</div>
+    <div>রাত</div><div>Deep Work ২ — লেখা/অঙ্ক/ revision</div>
+    <div>৯:০০</div><div>Score বসানো · কালকের Top 3 · ব্যাগ গোছানো</div>
+    <div>৯:১৫</div><div>ঘুম</div>
+  </div>
+  <p class="sub">শুক্রবার: জুমা, পরিবার, weekly review — হালকা দিন। Entertainment প্রতিদিন, সময়মতো।</p>
 </section>
 
 <section class="card">
@@ -212,6 +243,7 @@ function currentChecks(){ const o={}; document.querySelectorAll("#checks input")
 function updateScore(){
   const n = Object.values(currentChecks()).filter(Boolean).length;
   $("scoreOut").textContent = bn(n)+"/১০";
+  $("ringFg").style.strokeDashoffset = (251.3*(1-n/10)).toFixed(1);
   document.querySelectorAll("#checks .check").forEach(el => el.classList.toggle("on", el.querySelector("input").checked));
 }
 function markDirty(){ if(user) $("saveMsg").textContent = "Save করা বাকি…"; }
@@ -226,13 +258,26 @@ function renderDay(){
   const log = logs[cur] || {};
   $("note").value = log.note||""; $("event").value = log.event||""; $("top3").value = log.top3||"";
   const future = isFutureDay(cur);
-  ["note","event","top3"].forEach(id => $(id).disabled = !canEditDay());
-  $("saveBtn").disabled = !canEditDay();
+  ["note","top3"].forEach(id => $(id).disabled = !canEditDay());
+  $("event").disabled = !user;
+  $("saveBtn").disabled = !user;
+  $("saveBtn").textContent = future ? "Event Save করো" : "Save করো";
   $("measSave").disabled = !user || Object.keys(MEAS_UNLOCK).every(measLocked);
   $("lockMsg").style.display = future ? "" : "none";
-  $("lockMsg").textContent = future ? "🔒 এই দিন এখনো আসেনি — দিনটা এলে fillup করা যাবে।" : "";
+  $("lockMsg").textContent = future ? "🔒 এই দিন এখনো আসেনি — check/score দিনটা এলে, তবে event আগাম add করা যাবে।" : "";
   $("saveMsg").textContent = "";
-  renderChecks(); renderCal(); renderStats();
+  renderChecks(); renderCal(); renderStats(); renderEventBanner();
+}
+function renderEventBanner(){
+  const t=todayStr();
+  const ups=Object.values(logs).filter(l=>l.event&&l.day>=t).sort((a,b)=>a.day<b.day?-1:1).slice(0,3);
+  const el=$("eventBanner");
+  if(!ups.length){ el.style.display="none"; return; }
+  el.style.display="";
+  el.innerHTML="📌 <b>সামনের event:</b> "+ups.map(l=>{
+    const d=new Date(l.day+"T12:00:00");
+    return d.toLocaleDateString("bn-BD",{day:"numeric",month:"long"})+" — "+l.event;
+  }).join(" &nbsp;·&nbsp; ");
 }
 function renderStats(){
   const vals = Object.values(logs).filter(l=>typeof l.score==="number");
@@ -286,7 +331,16 @@ async function loadAll(){
   renderDay(); renderMeas();
 }
 async function saveDay(){
-  if(!canEditDay()){ $("saveMsg").textContent = isFutureDay(cur) ? "🔒 এই দিন এখনো আসেনি।" : ""; return; }
+  if(!user) return;
+  if(isFutureDay(cur)){
+    const old=logs[cur]||{};
+    const row={day:cur,checks:old.checks||{},score:(typeof old.score==="number"?old.score:null),note:old.note||"",event:$("event").value,top3:old.top3||"",updated_at:new Date().toISOString()};
+    $("saveMsg").textContent="Save হচ্ছে…";
+    const {error}=await sb.from("day_logs").upsert(row);
+    if(error){ $("saveMsg").innerHTML="<span class='err'>Event save হয়নি: "+error.message+"</span>"; return; }
+    logs[cur]=row; $("saveMsg").innerHTML="<span class='ok'>✓ Event save হয়েছে</span>";
+    renderCal(); renderEventBanner(); return;
+  }
   const checks = currentChecks();
   const score = Object.values(checks).filter(Boolean).length;
   const row = {day:cur, checks, score, note:$("note").value, event:$("event").value, top3:$("top3").value, updated_at:new Date().toISOString()};
