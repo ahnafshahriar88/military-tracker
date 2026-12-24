@@ -100,6 +100,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <h2>📏 মাপজোক</h2>
   <table><thead><tr><th>ধাপ</th><th>ওজন (kg)</th><th>Push-up</th><th>Screen time (ঘণ্টা)</th></tr></thead>
   <tbody id="measBody"></tbody></table>
+  <h3>🗓️ প্রতি মাসের মাপ ও পার্থক্য</h3>
+  <p class="sub">মাসটা এলে সেই মাসের মাপ লেখা যাবে। পার্থক্য: আগের মাসের তুলনায় ও Baseline-এর তুলনায় মোট।</p>
+  <div style="overflow-x:auto"><table><thead><tr><th>মাস</th><th>ওজন (kg)</th><th>Push-up</th><th>Screen time (ঘণ্টা)</th><th>আগের মাসের তুলনায়</th><th>Baseline-এর তুলনায় মোট</th></tr></thead>
+  <tbody id="monthMeasBody"></tbody></table></div>
   <div class="row" style="margin-top:10px"><button id="measSave" disabled>মাপজোক Save করো</button><span class="msg" id="measMsg"></span></div>
 </section>
 
@@ -161,7 +165,20 @@ function clamp(s){ return s<START?START:(s>END?END:s); }
 function isFutureDay(s){ return s>todayStr(); }
 function canEditDay(){ return !!user && !isFutureDay(cur); }
 const MEAS_UNLOCK = {baseline:"2026-12-24", day90:"2027-04-01", final:"2027-12-31"};
+const MONTH_NAMES = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+const MONTH_STAGES = MONTH_NAMES.map((n,i)=>["2027-"+String(i+1).padStart(2,"0"), n+" ২০২৭"]);
+MONTH_STAGES.forEach(([k])=>MEAS_UNLOCK[k]=k+"-01");
 function measLocked(k){ return todayStr()<MEAS_UNLOCK[k]; }
+function diffText(curRow, refRow){
+  if(!curRow||!refRow) return "–";
+  const parts=[];
+  [["weight","ওজন","kg"],["pushups","Push-up",""],["screen_time","Screen","ঘণ্টা"]].forEach(([f,label,unit])=>{
+    if(curRow[f]==null||refRow[f]==null) return;
+    const d=Math.round((curRow[f]-refRow[f])*10)/10;
+    parts.push(label+" "+(d>0?"+":"")+bn(d)+(unit?" "+unit:""));
+  });
+  return parts.length?parts.join(" · "):"–";
+}
 function addDays(s,n){ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
 function dayNo(s){ return Math.round((new Date(s)-new Date(START))/86400000)+1; }
 function phase(s){
@@ -250,6 +267,16 @@ function renderMeas(){
     <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${dis}></td>
     <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${dis}></td>
     <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${dis}></td></tr>`;
+  }).join("");
+  $("monthMeasBody").innerHTML = MONTH_STAGES.map(([k,label],i) => {
+    const r = meas[k]||{}, locked = measLocked(k), dis = (!user||locked)?"disabled":"";
+    const prev = i===0 ? meas.baseline : meas[MONTH_STAGES[i-1][0]];
+    return `<tr><td>${locked?"🔒 ":""}${label}${locked?'<br><span class="msg">মাস এলে খুলবে</span>':""}</td>
+    <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${dis}></td>
+    <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${dis}></td>
+    <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${dis}></td>
+    <td class="msg">${diffText(meas[k],prev)}</td>
+    <td class="msg">${diffText(meas[k],meas.baseline)}</td></tr>`;
   }).join("");
 }
 async function loadAll(){
