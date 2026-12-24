@@ -76,6 +76,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button class="ghost" id="todayBtn">আজ</button>
   </div>
   <p class="sub" id="dayPlan"></p>
+  <p class="msg" id="lockMsg" style="display:none;color:var(--gold);font-weight:700"></p>
   <div class="row"><span class="score" id="scoreOut">০/১০</span><span class="msg" id="saveMsg"></span></div>
   <div class="checks" id="checks"></div>
   <label>আজকের note</label>
@@ -155,6 +156,10 @@ let logs = {}, meas = {}, user = null, cur = clamp(todayStr());
 
 function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function clamp(s){ return s<START?START:(s>END?END:s); }
+function isFutureDay(s){ return s>todayStr(); }
+function canEditDay(){ return !!user && !isFutureDay(cur); }
+const MEAS_UNLOCK = {baseline:"2026-12-24", day90:"2027-04-01", final:"2027-12-31"};
+function measLocked(k){ return todayStr()<MEAS_UNLOCK[k]; }
 function addDays(s,n){ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
 function dayNo(s){ return Math.round((new Date(s)-new Date(START))/86400000)+1; }
 function phase(s){
@@ -180,7 +185,7 @@ function plan(s){
 function renderChecks(){
   const log = logs[cur] || {checks:{}};
   $("checks").innerHTML = ITEMS.map(([k,label]) =>
-    `<label class="check ${log.checks&&log.checks[k]?"on":""}"><input type="checkbox" data-k="${k}" ${log.checks&&log.checks[k]?"checked":""} ${user?"":"disabled"}> ${label}</label>`).join("");
+    `<label class="check ${log.checks&&log.checks[k]?"on":""}"><input type="checkbox" data-k="${k}" ${log.checks&&log.checks[k]?"checked":""} ${canEditDay()?"":"disabled"}> ${label}</label>`).join("");
   document.querySelectorAll("#checks input").forEach(c => c.addEventListener("change", () => { updateScore(); markDirty(); }));
   updateScore();
 }
@@ -201,8 +206,12 @@ function renderDay(){
   $("dayNo").textContent = bn(dayNo(cur));
   const log = logs[cur] || {};
   $("note").value = log.note||""; $("event").value = log.event||""; $("top3").value = log.top3||"";
-  ["note","event","top3"].forEach(id => $(id).disabled = !user);
-  $("saveBtn").disabled = !user; $("measSave").disabled = !user;
+  const future = isFutureDay(cur);
+  ["note","event","top3"].forEach(id => $(id).disabled = !canEditDay());
+  $("saveBtn").disabled = !canEditDay();
+  $("measSave").disabled = !user || Object.keys(MEAS_UNLOCK).every(measLocked);
+  $("lockMsg").style.display = future ? "" : "none";
+  $("lockMsg").textContent = future ? "🔒 এই দিন এখনো আসেনি — দিনটা এলে fillup করা যাবে।" : "";
   $("saveMsg").textContent = "";
   renderChecks(); renderCal(); renderStats();
 }
@@ -232,13 +241,13 @@ function renderCal(){
   document.querySelectorAll("#cal [data-day]").forEach(el => el.addEventListener("click", () => { cur = clamp(el.dataset.day); renderDay(); window.scrollTo({top:0,behavior:"smooth"}); }));
 }
 function renderMeas(){
-  const stages = [["baseline","Baseline (শুরু)"],["day90","Day 90 (৩১ মার্চ)"],["final","Final (৩১ ডিসেম্বর ২০২৭)"]];
+  const stages = [["baseline","Baseline (শুরু)"],["day90","Day 90 (১ এপ্রিল ২০২৭ থেকে)"],["final","Final (৩১ ডিসেম্বর ২০২৭ থেকে)"]];
   $("measBody").innerHTML = stages.map(([k,label]) => {
-    const r = meas[k]||{};
-    return `<tr><td>${label}</td>
-    <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${user?"":"disabled"}></td>
-    <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${user?"":"disabled"}></td>
-    <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${user?"":"disabled"}></td></tr>`;
+    const r = meas[k]||{}, locked = measLocked(k), dis = (!user||locked)?"disabled":"";
+    return `<tr><td>${locked?"🔒 ":""}${label}${locked?'<br><span class="msg">সময় এলে খুলবে</span>':""}</td>
+    <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${dis}></td>
+    <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${dis}></td>
+    <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${dis}></td></tr>`;
   }).join("");
 }
 async function loadAll(){
@@ -248,7 +257,7 @@ async function loadAll(){
   renderDay(); renderMeas();
 }
 async function saveDay(){
-  if(!user) return;
+  if(!canEditDay()){ $("saveMsg").textContent = isFutureDay(cur) ? "🔒 এই দিন এখনো আসেনি।" : ""; return; }
   const checks = currentChecks();
   const score = Object.values(checks).filter(Boolean).length;
   const row = {day:cur, checks, score, note:$("note").value, event:$("event").value, top3:$("top3").value, updated_at:new Date().toISOString()};
@@ -262,6 +271,7 @@ async function saveMeas(){
   if(!user) return;
   const rows = {};
   document.querySelectorAll("[data-m]").forEach(inp => {
+    if(measLocked(inp.dataset.m)) return;
     rows[inp.dataset.m] = rows[inp.dataset.m] || {stage:inp.dataset.m};
     rows[inp.dataset.m][inp.dataset.f] = inp.value===""?null:Number(inp.value);
   });
