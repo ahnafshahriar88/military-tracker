@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>মিলিটারি Tracker ২০২৬–২৭ — Ahnaf Shahriar</title>
+<meta name="description" content="Ahnaf Shahriar-এর ২৫ ডিসেম্বর ২০২৬ থেকে ৩১ ডিসেম্বর ২০২৭ পর্যন্ত daily military tracker: নামাজ, Deep Work, ব্যায়াম, phone limit, ঘুম।">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0f1420;--card:#1a2233;--card2:#212c42;--text:#eef2f8;--muted:#9fb0c7;--gold:#d9a441;--green:#3ecf8e;--pink:#f2a7c3;--blue:#7db4f0;--red:#f08a8a;--border:#2c3a55}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 0}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card2);border-radius:10px;padding:12px}.stat b{font-size:22px;display:block;color:var(--gold)}
+button{background:var(--gold);color:#1a1405;border:0;border-radius:9px;padding:9px 14px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{background:#111827;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px;width:100%}
+label{font-size:13px;color:var(--muted);display:block;margin:8px 0 4px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.check{display:flex;gap:8px;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px;cursor:pointer}
+.check input{width:auto;transform:scale(1.25)}
+.check.on{border-color:var(--green);background:#173527}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.score{font-size:30px;font-weight:800;color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--border);padding:7px;text-align:left}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal div{min-height:52px;background:var(--card2);border-radius:8px;padding:5px;font-size:12px;cursor:pointer;border:1px solid transparent}
+.cal .head{min-height:auto;text-align:center;color:var(--muted);cursor:default;background:transparent}
+.cal .weekend{background:#1d3355}.cal .holiday{background:#4a2438}.cal .sel{border-color:var(--gold)}.cal .today{outline:2px solid var(--green)}
+.cal .s{color:var(--green);font-weight:700}.cal .hn{color:var(--pink);font-size:10px;display:block}
+.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 12px;vertical-align:-1px}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;max-width:360px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.msg{font-size:13px;color:var(--muted)} .err{color:var(--red)} .ok{color:var(--green)}
+@media(max-width:560px){.cal div{min-height:44px;font-size:11px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>🎖️ মিলিটারি Tracker ২০২৬–২৭</h1>
+    <div class="sub">Ahnaf Shahriar · ২৫ ডিসেম্বর ২০২৬ – ৩১ ডিসেম্বর ২০২৭ · মোট ৩৭২ দিন</div>
+  </div>
+  <div class="row">
+    <span id="authState" class="msg">Read-only mode</span>
+    <button id="loginBtn">Login</button>
+    <button id="logoutBtn" class="ghost" style="display:none">Logout</button>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="stat"><b id="dayNo">–</b>দিন (৩৭২-এর মধ্যে)</div>
+  <div class="stat"><b id="streak">০</b>দিনের streak (score ≥ ৮)</div>
+  <div class="stat"><b id="avgScore">–</b>গড় score (ভরা দিনে)</div>
+  <div class="stat"><b id="filledDays">০</b>দিনের log ভরা</div>
+</div>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between">
+    <button class="ghost" id="prevDay">← আগের দিন</button>
+    <div style="text-align:center">
+      <h2 id="dateTitle" style="margin:0"></h2>
+      <div class="sub" id="phaseTitle"></div>
+      <div class="sub" id="holidayTitle"></div>
+    </div>
+    <button class="ghost" id="nextDay">পরের দিন →</button>
+  </div>
+  <div class="row" style="justify-content:center;margin:8px 0">
+    <input type="date" id="datePick" min="2026-12-25" max="2027-12-31" style="width:auto">
+    <button class="ghost" id="todayBtn">আজ</button>
+  </div>
+  <p class="sub" id="dayPlan"></p>
+  <div class="row"><span class="score" id="scoreOut">০/১০</span><span class="msg" id="saveMsg"></span></div>
+  <div class="checks" id="checks"></div>
+  <label>আজকের note</label>
+  <textarea id="note" rows="2" placeholder="আজ কেমন গেল?"></textarea>
+  <label>এই দিনের event</label>
+  <input id="event" placeholder="কোনো event থাকলে লেখো">
+  <label>কালকের Top 3</label>
+  <textarea id="top3" rows="2" placeholder="১. ... ২. ... ৩. ..."></textarea>
+  <div class="row" style="margin-top:10px"><button id="saveBtn" disabled>Save করো</button><span class="msg">Login ছাড়া শুধু দেখা যাবে, edit হবে না।</span></div>
+</section>
+
+<section class="card">
+  <h2>📅 মাসের calendar</h2>
+  <div class="row"><input type="month" id="monthPick" min="2026-12" max="2027-12" style="width:auto">
+  <span class="legend"><span style="background:#1d3355"></span>শুক্র–শনি<span style="background:#4a2438"></span>সরকারি ছুটি</span></div>
+  <div class="cal" id="cal" style="margin-top:10px"></div>
+  <p class="sub">চাঁদ-নির্ভর ছুটির তারিখ সম্ভাব্য (☾) — চাঁদ দেখা অনুযায়ী বদলাতে পারে।</p>
+</section>
+
+<section class="card">
+  <h2>📏 মাপজোক</h2>
+  <table><thead><tr><th>ধাপ</th><th>ওজন (kg)</th><th>Push-up</th><th>Screen time (ঘণ্টা)</th></tr></thead>
+  <tbody id="measBody"></tbody></table>
+  <div class="row" style="margin-top:10px"><button id="measSave" disabled>মাপজোক Save করো</button><span class="msg" id="measMsg"></span></div>
+</section>
+
+<section class="card">
+  <h2>🪜 জানুয়ারি easy-to-hard ramp</h2>
+  <table>
+    <tr><th>সপ্তাহ</th><th>Deep Work</th><th>ব্যায়াম/হাঁটা</th><th>Entertainment</th></tr>
+    <tr><td>সপ্তাহ ১ (১–৭ জানু, exam week)</td><td>৩০ + ৩০ মিনিট</td><td>১০ মিনিট</td><td>৬০ মিনিট</td></tr>
+    <tr><td>সপ্তাহ ২ (৮–১৪ জানু)</td><td>৪০ + ৫০ মিনিট</td><td>১৫ মিনিট</td><td>৪৫ মিনিট</td></tr>
+    <tr><td>সপ্তাহ ৩ (১৫–২১ জানু)</td><td>৫০ + ৭০ মিনিট</td><td>২০ মিনিট</td><td>৪৫ মিনিট</td></tr>
+    <tr><td>২২ জানুয়ারি থেকে পূর্ণ routine</td><td>৬০ + ৯০ মিনিট</td><td>৩০–৪০ মিনিট</td><td>৩০ মিনিট</td></tr>
+  </table>
+  <p class="sub">নামাজ ও ঘুম প্রথম দিন থেকেই fixed। Entertainment প্রতিদিন থাকবে। খারাপ দিনের minimum: ফজর + ২০ মিনিট পড়া + ১০ মিনিট হাঁটা।</p>
+  <h3>🎓 কলেজ ও বাড়তি কাজ</h3>
+  <p class="sub">কলেজ রবি–বৃহস্পতি সকাল ৮:০০–দুপুর ১২:৪০ (বাসা থেকে বের ৭:৪৫, বাসায় ফেরা ১:০০) · English private শনি/সোম/বুধ দুপুর ২:৩০–৪:০০ · ICT lab প্রতি বুধবার বিকাল ৪:০০–৫:৩০ · শনিবার কলেজ নেই, শুক্রবার ছুটি।<br>
+  কলেজ বন্ধ ২ জানুয়ারি ২০২৭ পর্যন্ত। First Terminal Exam: <b>৩ জানুয়ারি Geography, ৫ জানুয়ারি Logic, ৭ জানুয়ারি Civics</b> (সকাল ৮:৩০–১০:৩০)।</p>
+</section>
+
+<p class="sub" style="text-align:center">Consistency matters more than temporary motivation.</p>
+</div>
+
+<dialog id="loginDlg">
+  <h2>🔐 Login</h2>
+  <label>মোবাইল নাম্বার</label>
+  <input id="phone" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="username">
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <p class="msg err" id="loginErr"></p>
+  <div class="row"><button id="doLogin">Login করো</button><button class="ghost" id="cancelLogin">বাতিল</button></div>
+</dialog>
+
+<script>
+const SUPABASE_URL = "https://eedtsuiqdywxgnekcvkh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_n9xAo7rXSXQKrXgCLL3lXw_BlDjBzS9";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const START = "2026-12-25", END = "2027-12-31";
+const ITEMS = [["fajr","ফজর"],["dhuhr","যোহর"],["asr","আসর"],["maghrib","মাগরিব"],["isha","ইশা"],
+["dw1","Deep Work ১"],["dw2","Deep Work ২"],["exercise","ব্যায়াম/হাঁটা"],["phone","Phone limit"],["sleep","সময়মতো ঘুম"]];
+const HOLIDAYS = {
+"2026-12-25":"বড়দিন (Christmas)",
+"2027-01-24":"শবে বরাত ☾","2027-02-21":"শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস",
+"2027-03-05":"জুমাতুল বিদা ☾","2027-03-07":"শবে কদর ☾","2027-03-08":"ঈদুল ফিতরের ছুটি ☾","2027-03-09":"ঈদুল ফিতরের ছুটি ☾",
+"2027-03-10":"ঈদুল ফিতর ☾","2027-03-11":"ঈদুল ফিতরের ছুটি ☾","2027-03-12":"ঈদুল ফিতরের ছুটি ☾",
+"2027-03-26":"স্বাধীনতা ও জাতীয় দিবস","2027-04-13":"চৈত্র সংক্রান্তি (পার্বত্য জেলা)","2027-04-14":"পহেলা বৈশাখ",
+"2027-05-01":"মে দিবস","2027-05-15":"ঈদুল আজহার ছুটি ☾","2027-05-16":"ঈদুল আজহার ছুটি ☾","2027-05-17":"ঈদুল আজহা ☾",
+"2027-05-18":"ঈদুল আজহার ছুটি ☾","2027-05-19":"ঈদুল আজহার ছুটি ☾","2027-05-20":"বুদ্ধ পূর্ণিমা / ঈদুল আজহার ছুটি ☾",
+"2027-06-16":"আশুরা ☾","2027-08-05":"জুলাই গণ-অভ্যুত্থান দিবস","2027-08-15":"ঈদে মিলাদুন্নবী ☾",
+"2027-08-25":"জন্মাষ্টমী","2027-10-09":"দুর্গাপূজা (নবমী)","2027-10-10":"বিজয়া দশমী",
+"2027-11-07":"জাতীয় বিপ্লব ও সংহতি দিবস","2027-12-16":"বিজয় দিবস","2027-12-25":"বড়দিন (Christmas)"};
+const EXAMS = {"2027-01-03":"Geography exam ৮:৩০–১০:৩০","2027-01-05":"Logic exam ৮:৩০–১০:৩০","2027-01-07":"Civics exam ৮:৩০–১০:৩০"};
+const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const $ = id => document.getElementById(id);
+let logs = {}, meas = {}, user = null, cur = clamp(todayStr());
+
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function clamp(s){ return s<START?START:(s>END?END:s); }
+function addDays(s,n){ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function dayNo(s){ return Math.round((new Date(s)-new Date(START))/86400000)+1; }
+function phase(s){
+  if(s<="2026-12-31") return "প্রস্তুতি সপ্তাহ — ঘুমের সময় ধীরে ধীরে এগিয়ে আনা";
+  if(s<="2027-01-07") return "Phase 1 · সপ্তাহ ১ — exam week, Deep Work ৩০+৩০";
+  if(s<="2027-01-14") return "Phase 1 · সপ্তাহ ২ — Deep Work ৪০+৫০";
+  if(s<="2027-01-21") return "Phase 1 · সপ্তাহ ৩ — Deep Work ৫০+৭০";
+  if(s<="2027-03-31") return "Transformation phase — পূর্ণ routine, Deep Work ৬০+৯০";
+  return "Maintenance — মাসিক ৮০% review ধরে এগিয়ে যাওয়া";
+}
+function plan(s){
+  const dow = new Date(s+"T12:00:00").getDay(); // 0 Sun .. 6 Sat
+  let p = [];
+  if(s<="2027-01-02") p.push("কলেজ বন্ধ (২ জানুয়ারি পর্যন্ত) — প্রস্তুতি ও exam revision");
+  else if(EXAMS[s]) p.push("📝 "+EXAMS[s]);
+  else if(dow>=0 && dow<=4) p.push("কলেজ ৮:০০–১২:৪০");
+  if(dow===5) p.push("শুক্রবার — জুমা, পরিবার, weekly review");
+  if(dow===6) p.push("শনিবার — কলেজ নেই");
+  if([6,1,3].includes(dow)) p.push("English private ২:৩০–৪:০০");
+  if(dow===3 && s>"2027-01-02") p.push("ICT lab ৪:০০–৫:৩০");
+  return p.join(" · ");
+}
+function renderChecks(){
+  const log = logs[cur] || {checks:{}};
+  $("checks").innerHTML = ITEMS.map(([k,label]) =>
+    `<label class="check ${log.checks&&log.checks[k]?"on":""}"><input type="checkbox" data-k="${k}" ${log.checks&&log.checks[k]?"checked":""} ${user?"":"disabled"}> ${label}</label>`).join("");
+  document.querySelectorAll("#checks input").forEach(c => c.addEventListener("change", () => { updateScore(); markDirty(); }));
+  updateScore();
+}
+function currentChecks(){ const o={}; document.querySelectorAll("#checks input").forEach(c=>o[c.dataset.k]=c.checked); return o; }
+function updateScore(){
+  const n = Object.values(currentChecks()).filter(Boolean).length;
+  $("scoreOut").textContent = bn(n)+"/১০";
+  document.querySelectorAll("#checks .check").forEach(el => el.classList.toggle("on", el.querySelector("input").checked));
+}
+function markDirty(){ if(user) $("saveMsg").textContent = "Save করা বাকি…"; }
+function renderDay(){
+  const d = new Date(cur+"T12:00:00");
+  $("dateTitle").textContent = d.toLocaleDateString("bn-BD",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("phaseTitle").textContent = "দিন "+bn(dayNo(cur))+" · "+phase(cur);
+  $("holidayTitle").textContent = HOLIDAYS[cur] ? "🏖️ সরকারি ছুটি: "+HOLIDAYS[cur] : "";
+  $("dayPlan").textContent = plan(cur);
+  $("datePick").value = cur;
+  $("dayNo").textContent = bn(dayNo(cur));
+  const log = logs[cur] || {};
+  $("note").value = log.note||""; $("event").value = log.event||""; $("top3").value = log.top3||"";
+  ["note","event","top3"].forEach(id => $(id).disabled = !user);
+  $("saveBtn").disabled = !user; $("measSave").disabled = !user;
+  $("saveMsg").textContent = "";
+  renderChecks(); renderCal(); renderStats();
+}
+function renderStats(){
+  const vals = Object.values(logs).filter(l=>typeof l.score==="number");
+  $("filledDays").textContent = bn(vals.length);
+  $("avgScore").textContent = vals.length ? bn((vals.reduce((a,l)=>a+l.score,0)/vals.length).toFixed(1)) : "–";
+  let streak=0, s=todayStr();
+  if(!(logs[s]&&logs[s].score>=8)) s=addDays(s,-1);
+  while(logs[s]&&logs[s].score>=8){ streak++; s=addDays(s,-1); }
+  $("streak").textContent = bn(streak);
+}
+function renderCal(){
+  const mp = $("monthPick").value || cur.slice(0,7);
+  const [y,m] = mp.split("-").map(Number);
+  const first = new Date(y,m-1,1), days = new Date(y,m,0).getDate();
+  let html = ["রবি","সোম","মঙ্গল","বুধ","বৃহ","শুক্র","শনি"].map(x=>`<div class="head">${x}</div>`).join("");
+  for(let i=0;i<first.getDay();i++) html += "<div style='background:transparent;cursor:default'></div>";
+  for(let d=1;d<=days;d++){
+    const s = y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const dow = new Date(s+"T12:00:00").getDay();
+    const cls = [HOLIDAYS[s]?"holiday":(dow===5||dow===6)?"weekend":"", s===cur?"sel":"", s===todayStr()?"today":""].join(" ");
+    const log = logs[s];
+    html += `<div class="${cls}" data-day="${s}">${bn(d)}${log&&typeof log.score==="number"?`<span class="s"> ${bn(log.score)}/১০</span>`:""}${HOLIDAYS[s]?`<span class="hn">${HOLIDAYS[s]}</span>`:""}${log&&log.event?`<span class="hn" style="color:var(--gold)">📌 ${log.event}</span>`:""}</div>`;
+  }
+  $("cal").innerHTML = html;
+  document.querySelectorAll("#cal [data-day]").forEach(el => el.addEventListener("click", () => { cur = clamp(el.dataset.day); renderDay(); window.scrollTo({top:0,behavior:"smooth"}); }));
+}
+function renderMeas(){
+  const stages = [["baseline","Baseline (শুরু)"],["day90","Day 90 (৩১ মার্চ)"],["final","Final (৩১ ডিসেম্বর ২০২৭)"]];
+  $("measBody").innerHTML = stages.map(([k,label]) => {
+    const r = meas[k]||{};
+    return `<tr><td>${label}</td>
+    <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${user?"":"disabled"}></td>
+    <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${user?"":"disabled"}></td>
+    <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${user?"":"disabled"}></td></tr>`;
+  }).join("");
+}
+async function loadAll(){
+  const [a,b] = await Promise.all([sb.from("day_logs").select("*"), sb.from("measurements").select("*")]);
+  if(a.data){ logs={}; a.data.forEach(r=>logs[r.day]=r); }
+  if(b.data){ meas={}; b.data.forEach(r=>meas[r.stage]=r); }
+  renderDay(); renderMeas();
+}
+async function saveDay(){
+  if(!user) return;
+  const checks = currentChecks();
+  const score = Object.values(checks).filter(Boolean).length;
+  const row = {day:cur, checks, score, note:$("note").value, event:$("event").value, top3:$("top3").value, updated_at:new Date().toISOString()};
+  $("saveMsg").textContent = "Save হচ্ছে…";
+  const {error} = await sb.from("day_logs").upsert(row);
+  if(error){ $("saveMsg").innerHTML = "<span class='err'>Save হয়নি: "+error.message+"</span>"; return; }
+  logs[cur]=row; $("saveMsg").innerHTML = "<span class='ok'>✓ Save হয়েছে</span>";
+  renderCal(); renderStats();
+}
+async function saveMeas(){
+  if(!user) return;
+  const rows = {};
+  document.querySelectorAll("[data-m]").forEach(inp => {
+    rows[inp.dataset.m] = rows[inp.dataset.m] || {stage:inp.dataset.m};
+    rows[inp.dataset.m][inp.dataset.f] = inp.value===""?null:Number(inp.value);
+  });
+  const {error} = await sb.from("measurements").upsert(Object.values(rows).map(r=>({...r,updated_at:new Date().toISOString()})));
+  $("measMsg").innerHTML = error ? "<span class='err'>Save হয়নি: "+error.message+"</span>" : "<span class='ok'>✓ Save হয়েছে</span>";
+  if(!error) loadAll();
+}
+function setAuth(u){
+  user = u;
+  $("authState").textContent = user ? "Login করা আছে — edit করা যাবে" : "Read-only mode";
+  $("loginBtn").style.display = user ? "none" : "";
+  $("logoutBtn").style.display = user ? "" : "none";
+  renderDay(); renderMeas();
+}
+$("prevDay").onclick = () => { cur = clamp(addDays(cur,-1)); renderDay(); };
+$("nextDay").onclick = () => { cur = clamp(addDays(cur,1)); renderDay(); };
+$("todayBtn").onclick = () => { cur = clamp(todayStr()); renderDay(); };
+$("datePick").onchange = e => { if(e.target.value){ cur = clamp(e.target.value); renderDay(); } };
+$("monthPick").onchange = renderCal;
+$("saveBtn").onclick = saveDay;
+$("measSave").onclick = saveMeas;
+["note","event","top3"].forEach(id => $(id).addEventListener("input", markDirty));
+$("loginBtn").onclick = () => { $("loginErr").textContent=""; $("loginDlg").showModal(); };
+$("cancelLogin").onclick = () => $("loginDlg").close();
+$("doLogin").onclick = async () => {
+  const phone = $("phone").value.replace(/\D/g,"").replace(/^880/,"0");
+  const email = phone + "@ahnaf.local";
+  const {data,error} = await sb.auth.signInWithPassword({email, password:$("password").value});
+  if(error){ $("loginErr").textContent = "Login হয়নি — নাম্বার বা password ভুল।"; return; }
+  $("loginDlg").close(); setAuth(data.user);
+};
+$("logoutBtn").onclick = async () => { await sb.auth.signOut(); setAuth(null); };
+$("monthPick").value = cur.slice(0,7);
+sb.auth.getSession().then(({data}) => { user = data.session?.user || null; loadAll().then(()=>setAuth(user)); });
+</script>
+</body>
+</html>
