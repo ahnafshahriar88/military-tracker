@@ -34,8 +34,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 .cal .weekend{background:#1d3355}.cal .holiday{background:#4a2438}.cal .sel{border-color:var(--gold)}.cal .today{outline:2px solid var(--green)}
 .cal .s{color:var(--green);font-weight:700}.cal .hn{color:var(--pink);font-size:10px;display:block}
 .legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 12px;vertical-align:-1px}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;max-width:360px;width:92%}
-dialog::backdrop{background:rgba(0,0,0,.6)}
 .msg{font-size:13px;color:var(--muted)} .err{color:var(--red)} .ok{color:var(--green)}
 .banner{background:linear-gradient(90deg,#3a2c10,#1a2233);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
 .banner b{color:var(--gold)}
@@ -53,11 +51,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <h1>🎖️ মিলিটারি Tracker ২০২৬–২৭</h1>
     <div class="sub">Ahnaf Shahriar · ২৫ ডিসেম্বর ২০২৬ – ৩১ ডিসেম্বর ২০২৭ · মোট ৩৭২ দিন</div>
   </div>
-  <div class="row">
-    <span id="authState" class="msg">Read-only mode</span>
-    <button id="loginBtn">Login</button>
-    <button id="logoutBtn" class="ghost" style="display:none">Logout</button>
-  </div>
+  <div class="row"><span class="msg">সরাসরি edit করা যাবে</span></div>
 </header>
 
 <div class="banner" id="eventBanner" style="display:none"></div>
@@ -96,7 +90,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <input id="event" placeholder="কোনো event থাকলে লেখো">
   <label>কালকের Top 3</label>
   <textarea id="top3" rows="2" placeholder="১. ... ২. ... ৩. ..."></textarea>
-  <div class="row" style="margin-top:10px"><button id="saveBtn" disabled>Save করো</button><span class="msg">Login ছাড়া শুধু দেখা যাবে, edit হবে না।</span></div>
+  <div class="row" style="margin-top:10px"><button id="saveBtn">Save করো</button></div>
 </section>
 
 <section class="card">
@@ -135,7 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <p class="sub">মাসটা এলে সেই মাসের মাপ লেখা যাবে। পার্থক্য: আগের মাসের তুলনায় ও Baseline-এর তুলনায় মোট।</p>
   <div style="overflow-x:auto"><table><thead><tr><th>মাস</th><th>ওজন (kg)</th><th>Push-up</th><th>Screen time (ঘণ্টা)</th><th>আগের মাসের তুলনায়</th><th>Baseline-এর তুলনায় মোট</th></tr></thead>
   <tbody id="monthMeasBody"></tbody></table></div>
-  <div class="row" style="margin-top:10px"><button id="measSave" disabled>মাপজোক Save করো</button><span class="msg" id="measMsg"></span></div>
+  <div class="row" style="margin-top:10px"><button id="measSave">মাপজোক Save করো</button><span class="msg" id="measMsg"></span></div>
 </section>
 
 <section class="card">
@@ -158,15 +152,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <p class="sub" style="text-align:center">Consistency matters more than temporary motivation.</p>
 </div>
 
-<dialog id="loginDlg">
-  <h2>🔐 Login</h2>
-  <label>মোবাইল নাম্বার</label>
-  <input id="phone" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="username">
-  <label>Password</label>
-  <input id="password" type="password" autocomplete="current-password">
-  <p class="msg err" id="loginErr"></p>
-  <div class="row"><button id="doLogin">Login করো</button><button class="ghost" id="cancelLogin">বাতিল</button></div>
-</dialog>
 
 <script>
 const SUPABASE_URL = "https://eedtsuiqdywxgnekcvkh.supabase.co";
@@ -189,12 +174,12 @@ const HOLIDAYS = {
 const EXAMS = {"2027-01-03":"Geography exam ৮:৩০–১০:৩০","2027-01-05":"Logic exam ৮:৩০–১০:৩০","2027-01-07":"Civics exam ৮:৩০–১০:৩০"};
 const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const $ = id => document.getElementById(id);
-let logs = {}, meas = {}, user = null, cur = clamp(todayStr());
+let logs = {}, meas = {}, cur = clamp(todayStr());
 
 function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function clamp(s){ return s<START?START:(s>END?END:s); }
 function isFutureDay(s){ return s>todayStr(); }
-function canEditDay(){ return !!user && !isFutureDay(cur); }
+function canEditDay(){ return !isFutureDay(cur); }
 const MEAS_UNLOCK = {baseline:"2026-12-24", day90:"2027-04-01", final:"2027-12-31"};
 const MONTH_NAMES = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
 const MONTH_STAGES = MONTH_NAMES.map((n,i)=>["2027-"+String(i+1).padStart(2,"0"), n+" ২০২৭"]);
@@ -246,7 +231,7 @@ function updateScore(){
   $("ringFg").style.strokeDashoffset = (251.3*(1-n/10)).toFixed(1);
   document.querySelectorAll("#checks .check").forEach(el => el.classList.toggle("on", el.querySelector("input").checked));
 }
-function markDirty(){ if(user) $("saveMsg").textContent = "Save করা বাকি…"; }
+function markDirty(){ $("saveMsg").textContent = "Save করা বাকি…"; }
 function renderDay(){
   const d = new Date(cur+"T12:00:00");
   $("dateTitle").textContent = d.toLocaleDateString("bn-BD",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -259,10 +244,10 @@ function renderDay(){
   $("note").value = log.note||""; $("event").value = log.event||""; $("top3").value = log.top3||"";
   const future = isFutureDay(cur);
   ["note","top3"].forEach(id => $(id).disabled = !canEditDay());
-  $("event").disabled = !user;
-  $("saveBtn").disabled = !user;
+  $("event").disabled = false;
+  $("saveBtn").disabled = false;
   $("saveBtn").textContent = future ? "Event Save করো" : "Save করো";
-  $("measSave").disabled = !user || Object.keys(MEAS_UNLOCK).every(measLocked);
+  $("measSave").disabled = Object.keys(MEAS_UNLOCK).every(measLocked);
   $("lockMsg").style.display = future ? "" : "none";
   $("lockMsg").textContent = future ? "🔒 এই দিন এখনো আসেনি — check/score দিনটা এলে, তবে event আগাম add করা যাবে।" : "";
   $("saveMsg").textContent = "";
@@ -307,14 +292,14 @@ function renderCal(){
 function renderMeas(){
   const stages = [["baseline","Baseline (শুরু)"],["day90","Day 90 (১ এপ্রিল ২০২৭ থেকে)"],["final","Final (৩১ ডিসেম্বর ২০২৭ থেকে)"]];
   $("measBody").innerHTML = stages.map(([k,label]) => {
-    const r = meas[k]||{}, locked = measLocked(k), dis = (!user||locked)?"disabled":"";
+    const r = meas[k]||{}, locked = measLocked(k), dis = locked?"disabled":"";
     return `<tr><td>${locked?"🔒 ":""}${label}${locked?'<br><span class="msg">সময় এলে খুলবে</span>':""}</td>
     <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${dis}></td>
     <td><input data-m="${k}" data-f="pushups" type="number" value="${r.pushups??""}" ${dis}></td>
     <td><input data-m="${k}" data-f="screen_time" type="number" step="0.1" value="${r.screen_time??""}" ${dis}></td></tr>`;
   }).join("");
   $("monthMeasBody").innerHTML = MONTH_STAGES.map(([k,label],i) => {
-    const r = meas[k]||{}, locked = measLocked(k), dis = (!user||locked)?"disabled":"";
+    const r = meas[k]||{}, locked = measLocked(k), dis = locked?"disabled":"";
     const prev = i===0 ? meas.baseline : meas[MONTH_STAGES[i-1][0]];
     return `<tr><td>${locked?"🔒 ":""}${label}${locked?'<br><span class="msg">মাস এলে খুলবে</span>':""}</td>
     <td><input data-m="${k}" data-f="weight" type="number" step="0.1" value="${r.weight??""}" ${dis}></td>
@@ -331,7 +316,6 @@ async function loadAll(){
   renderDay(); renderMeas();
 }
 async function saveDay(){
-  if(!user) return;
   if(isFutureDay(cur)){
     const old=logs[cur]||{};
     const row={day:cur,checks:old.checks||{},score:(typeof old.score==="number"?old.score:null),note:old.note||"",event:$("event").value,top3:old.top3||"",updated_at:new Date().toISOString()};
@@ -351,7 +335,6 @@ async function saveDay(){
   renderCal(); renderStats();
 }
 async function saveMeas(){
-  if(!user) return;
   const rows = {};
   document.querySelectorAll("[data-m]").forEach(inp => {
     if(measLocked(inp.dataset.m)) return;
@@ -362,13 +345,6 @@ async function saveMeas(){
   $("measMsg").innerHTML = error ? "<span class='err'>Save হয়নি: "+error.message+"</span>" : "<span class='ok'>✓ Save হয়েছে</span>";
   if(!error) loadAll();
 }
-function setAuth(u){
-  user = u;
-  $("authState").textContent = user ? "Login করা আছে — edit করা যাবে" : "Read-only mode";
-  $("loginBtn").style.display = user ? "none" : "";
-  $("logoutBtn").style.display = user ? "" : "none";
-  renderDay(); renderMeas();
-}
 $("prevDay").onclick = () => { cur = clamp(addDays(cur,-1)); renderDay(); };
 $("nextDay").onclick = () => { cur = clamp(addDays(cur,1)); renderDay(); };
 $("todayBtn").onclick = () => { cur = clamp(todayStr()); renderDay(); };
@@ -377,18 +353,8 @@ $("monthPick").onchange = renderCal;
 $("saveBtn").onclick = saveDay;
 $("measSave").onclick = saveMeas;
 ["note","event","top3"].forEach(id => $(id).addEventListener("input", markDirty));
-$("loginBtn").onclick = () => { $("loginErr").textContent=""; $("loginDlg").showModal(); };
-$("cancelLogin").onclick = () => $("loginDlg").close();
-$("doLogin").onclick = async () => {
-  const phone = $("phone").value.replace(/\D/g,"").replace(/^880/,"0");
-  const email = phone + "@ahnaf.local";
-  const {data,error} = await sb.auth.signInWithPassword({email, password:$("password").value});
-  if(error){ $("loginErr").textContent = "Login হয়নি — নাম্বার বা password ভুল।"; return; }
-  $("loginDlg").close(); setAuth(data.user);
-};
-$("logoutBtn").onclick = async () => { await sb.auth.signOut(); setAuth(null); };
 $("monthPick").value = cur.slice(0,7);
-sb.auth.getSession().then(({data}) => { user = data.session?.user || null; loadAll().then(()=>setAuth(user)); });
+loadAll();
 </script>
 </body>
 </html>
